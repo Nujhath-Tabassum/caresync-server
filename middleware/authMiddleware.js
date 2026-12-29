@@ -1,9 +1,10 @@
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 
+// Protect Private Routes
 const protect = async (req, res, next) => {
     try {
-        const token = req.cookies.token;
+        const token = req.cookies?.token;
 
         if (!token) {
             return res.status(401).json({
@@ -41,9 +42,10 @@ const protect = async (req, res, next) => {
     }
 };
 
+// Check User Roles
 const authorize = (...roles) => {
     return (req, res, next) => {
-        if (!roles.includes(req.user.role)) {
+        if (!req.user || !roles.includes(req.user.role)) {
             return res.status(403).json({
                 success: false,
                 message: "You do not have permission."
@@ -54,4 +56,7 @@ const authorize = (...roles) => {
     };
 };
 
-module.exports = { protect, authorize };
+module.exports = {
+    protect,
+    authorize
+};
