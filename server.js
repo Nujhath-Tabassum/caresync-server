@@ -1,0 +1,74 @@
+const express = require("express");
+const cors = require("cors");
+const dotenv = require("dotenv");
+const cookieParser = require("cookie-parser");
+
+const connectDB = require("./config/db");
+const authRoutes = require("./routes/authRoutes");
+const doctorRoutes = require("./routes/doctorRoutes");
+
+dotenv.config();
+
+const app = express();
+
+// Middleware
+app.use(
+    cors({
+        origin: process.env.CLIENT_URL,
+        credentials: true
+    })
+);
+
+app.use(express.json());
+app.use(cookieParser());
+
+// API Routes
+app.use("/api/auth", authRoutes);
+app.use("/api/doctors", doctorRoutes);
+
+// Debugging
+console.log("Authentication routes loaded!");
+console.log("Doctor routes loaded!");
+
+// Home route
+app.get("/", (req, res) => {
+    res.send("CareSync API is running!");
+});
+
+// Health check
+app.get("/api/health", (req, res) => {
+    res.status(200).json({
+        success: true,
+        message: "CareSync server is healthy!"
+    });
+});
+
+// Doctor route test
+app.get("/api/test-doctors", (req, res) => {
+    res.status(200).json({
+        success: true,
+        message: "Doctor API test route is working!"
+    });
+});
+
+// Start server
+const PORT = process.env.PORT || 5000;
+
+const startServer = async () => {
+    try {
+        await connectDB();
+
+        app.listen(PORT, () => {
+            console.log("--------------------------------");
+            console.log("CareSync server running!");
+            console.log(`Port: ${PORT}`);
+            console.log(`URL: http://localhost:${PORT}`);
+            console.log("--------------------------------");
+        });
+    } catch (error) {
+        console.error("Server startup failed:", error.message);
+        process.exit(1);
+    }
+};
+
+startServer();
