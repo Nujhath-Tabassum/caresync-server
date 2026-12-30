@@ -65,7 +65,9 @@ exports.register = async (req, res) => {
     if (existingUser) {
       return res.status(409).json({
         success: false,
-        message: "Email is already registered."
+        message: existingUser.googleId && !existingUser.password
+          ? "This account was created using Google. Please continue with Google."
+          : "Email is already registered."
       });
     }
 
@@ -142,7 +144,23 @@ exports.login = async (req, res) => {
       email: normalizedEmail
     });
 
-    if (!user || !user.password) {
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid email or password."
+      });
+    }
+
+    // Google-only accounts cannot use password login
+    if (user.googleId && !user.password) {
+      return res.status(403).json({
+        success: false,
+        message:
+          "This account was created using Google. Please continue with Google."
+      });
+    }
+
+    if (!user.password) {
       return res.status(401).json({
         success: false,
         message: "Invalid email or password."
@@ -204,22 +222,15 @@ exports.login = async (req, res) => {
   }
 };
 
-// GOOGLE LOGIN
+// REGISTER OR LOGIN WITH GOOGLE
 exports.googleLogin = async (req, res) => {
   try {
-    const { credential, role = "User" } = req.body;
+    const { credential } = req.body;
 
     if (!credential) {
       return res.status(400).json({
         success: false,
         message: "Google credential is required."
-      });
-    }
-
-    if (!["User", "Operator"].includes(role)) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid registration role."
       });
     }
 
@@ -230,6 +241,7 @@ exports.googleLogin = async (req, res) => {
       });
     }
 
+    // Verify Google ID token
     const ticket = await googleClient.verifyIdToken({
       idToken: credential,
       audience: process.env.GOOGLE_CLIENT_ID
@@ -252,34 +264,50 @@ exports.googleLogin = async (req, res) => {
     const googleId = payload.sub;
     const normalizedEmail = payload.email.toLowerCase().trim();
 
+    // First, find an account already linked to this Google ID
     let user = await User.findOne({ googleId });
 
     if (!user) {
-      const existingUser = await User.findOne({
+      // Check whether this email already belongs to an account
+      user = await User.findOne({
         email: normalizedEmail
       });
 
-      if (existingUser) {
-        return res.status(409).json({
-          success: false,
-          message:
-            "This email is already registered. Please use your existing login method."
+      if (user) {
+        // Link Google to the existing account.
+        // Preserve its existing role, password and application status.
+        if (user.googleId && user.googleId !== googleId) {
+          return res.status(409).json({
+            success: false,
+            message: "This account is linked to another Google account."
+          });
+        }
+
+        user.googleId = googleId;
+
+        // Only use Google's profile image if the account has none
+        if (!user.profileImage && payload.picture) {
+          user.profileImage = payload.picture;
+        }
+
+        user.isVerified = true;
+
+        await user.save();
+      } else {
+        // Create a new account for a first-time Google user
+        user = await User.create({
+          name: payload.name || normalizedEmail.split("@")[0],
+          email: normalizedEmail,
+          googleId,
+          profileImage: payload.picture || "",
+          role: "User",
+          isVerified: true,
+          applicationStatus: "NotRequired"
         });
       }
-
-      const isOperator = role === "Operator";
-
-      user = await User.create({
-        name: payload.name || normalizedEmail.split("@")[0],
-        email: normalizedEmail,
-        googleId,
-        profileImage: payload.picture || "",
-        role,
-        isVerified: false,
-        applicationStatus: isOperator ? "Pending" : "NotRequired"
-      });
     }
 
+    // Check account status
     if (!user.isActive) {
       return res.status(403).json({
         success: false,
@@ -287,6 +315,7 @@ exports.googleLogin = async (req, res) => {
       });
     }
 
+    // Operators must be approved before accessing their account
     if (
       user.role === "Operator" &&
       user.applicationStatus !== "Approved"
@@ -298,13 +327,14 @@ exports.googleLogin = async (req, res) => {
       });
     }
 
+    // Create login session
     const token = generateToken(user._id);
 
     res.cookie("token", token, cookieOptions);
 
     return res.status(200).json({
       success: true,
-      message: "Google login successful!",
+      message: "Google authentication successful!",
       user: {
         id: user._id,
         name: user.name,
@@ -313,6 +343,7 @@ exports.googleLogin = async (req, res) => {
         profileImage: user.profileImage
       }
     });
+
   } catch (error) {
     console.error("Google authentication error:", error);
 
