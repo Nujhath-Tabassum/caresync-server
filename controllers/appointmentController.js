@@ -107,3 +107,41 @@ exports.getMyAppointments = async (req, res) => {
         });
     }
 };
+
+
+// Get patients who booked appointments with the logged-in operator
+exports.getOperatorPatients = async (req, res) => {
+  try {
+    const Doctor = require("../models/Doctor");
+
+    const doctor = await Doctor.findOne({
+      user: req.user._id,
+    });
+
+    if (!doctor) {
+      return res.status(404).json({
+        success: false,
+        message: "Doctor profile not found.",
+      });
+    }
+
+    const appointments = await Appointment.find({
+      doctor: doctor._id,
+    })
+      .populate("patient", "name email profileImage")
+      .sort({ appointmentDate: -1, createdAt: -1 });
+
+    return res.status(200).json({
+      success: true,
+      count: appointments.length,
+      appointments,
+    });
+  } catch (error) {
+    console.error("Get operator patients error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to retrieve patients.",
+    });
+  }
+};
