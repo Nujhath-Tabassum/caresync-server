@@ -1,4 +1,3 @@
-
 require("dotenv").config();
 
 const express = require("express");
@@ -7,11 +6,13 @@ const cookieParser = require("cookie-parser");
 
 const connectDB = require("./config/db");
 
+// Routes
 const authRoutes = require("./routes/authRoutes");
 const doctorRoutes = require("./routes/doctorRoutes");
 const appointmentRoutes = require("./routes/appointmentRoutes");
 const slotRoutes = require("./routes/slotRoutes");
 const prescriptionRoutes = require("./routes/prescriptionRoutes");
+const adminRoutes = require("./routes/adminRoutes");
 
 const app = express();
 
@@ -32,6 +33,7 @@ app.use("/api/doctors", doctorRoutes);
 app.use("/api/appointments", appointmentRoutes);
 app.use("/api/slots", slotRoutes);
 app.use("/api/prescriptions", prescriptionRoutes);
+app.use("/api/admin", adminRoutes);
 
 // Route loading messages
 console.log("Authentication routes loaded!");
@@ -39,6 +41,7 @@ console.log("Doctor routes loaded!");
 console.log("Appointment routes loaded!");
 console.log("Slot routes loaded!");
 console.log("Prescription routes loaded!");
+console.log("Admin routes loaded!");
 
 // Home route
 app.get("/", (req, res) => {
