@@ -5,7 +5,13 @@ const router = express.Router();
 const {
     getPendingOperators,
     updateOperatorApplication,
-    getAdminDashboardStats
+    getAdminDashboardStats,
+    getAllDoctors,
+    updateDoctorAccountStatus,
+    getAllPatients,
+    getAllAppointments,
+    getAllTransactions,
+    getAdminAnalytics
 } = require("../controllers/adminController");
 
 const {
@@ -13,28 +19,30 @@ const {
     authorize
 } = require("../middleware/authMiddleware");
 
-// Admin dashboard statistics
-router.get(
-    "/dashboard-stats",
-    protect,
-    authorize("Admin"),
-    getAdminDashboardStats
-);
+// All routes below require Admin authentication
+router.use(protect, authorize("Admin"));
 
-// Get all pending Operator applications
-router.get(
-    "/operators/pending",
-    protect,
-    authorize("Admin"),
-    getPendingOperators
-);
+// Dashboard
+router.get("/dashboard-stats", getAdminDashboardStats);
 
-// Approve or reject an Operator application
-router.patch(
-    "/operators/:id/status",
-    protect,
-    authorize("Admin"),
-    updateOperatorApplication
-);
+// Operator Applications
+router.get("/operators/pending", getPendingOperators);
+router.patch("/operators/:id/status", updateOperatorApplication);
+
+// Doctor Management
+router.get("/doctors", getAllDoctors);
+router.patch("/doctors/:id/account-status", updateDoctorAccountStatus);
+
+// Patient Management
+router.get("/patients", getAllPatients);
+
+// Appointment Management
+router.get("/appointments", getAllAppointments);
+
+// Payment Records
+router.get("/transactions", getAllTransactions);
+
+// Analytics
+router.get("/analytics", getAdminAnalytics);
 
 module.exports = router;
