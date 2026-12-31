@@ -6,6 +6,7 @@ const {
   login,
   logout,
   getMe,
+    updateProfile,
   googleLogin,
 } = require("../controllers/authController");
 
@@ -16,5 +17,6 @@ router.post("/login", login);
 router.post("/google", googleLogin);
 router.post("/logout", logout);
 router.get("/me", protect, getMe);
+router.patch("/profile", protect, updateProfile);
 
 module.exports = router;

@@ -76,13 +76,20 @@ exports.bookAppointment = async (req, res) => {
       message: "Appointment booked successfully!",
       appointment,
     });
-  } catch (error) {
+    } catch (error) {
     console.error("Book appointment error:", error);
+
+    // MongoDB duplicate booking conflict
+    if (error.code === 11000) {
+      return res.status(409).json({
+        success: false,
+        message: "This appointment slot is already booked. Please select another slot.",
+      });
+    }
 
     return res.status(500).json({
       success: false,
       message: "Failed to book appointment.",
-      error: error.message,
     });
   }
 };

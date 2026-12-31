@@ -2,18 +2,24 @@ const express = require("express");
 
 const {
     getDoctors,
-    getDoctorById
+    getDoctorById,
+    createDoctorProfile
 } = require("../controllers/doctorController");
+
+const { protect, authorize } = require("../middleware/authMiddleware");
 
 const router = express.Router();
 
+// Public routes
 router.get("/", getDoctors);
-router.get("/", (req, res) => {
-    res.json({
-        success: true,
-        message: "Doctor routes are working!"
-    });
-});
 router.get("/:id", getDoctorById);
+
+// Operator route
+router.post(
+    "/profile",
+    protect,
+    authorize("Operator"),
+    createDoctorProfile
+);
 
 module.exports = router;

@@ -378,3 +378,66 @@ exports.getMe = async (req, res) => {
     }
   });
 };
+// UPDATE USER PROFILE
+exports.updateProfile = async (req, res) => {
+  try {
+    const { name, profileImage } = req.body;
+
+    const user = await User.findById(req.user._id);
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found."
+      });
+    }
+
+    if (name !== undefined) {
+      if (typeof name !== "string" || !name.trim()) {
+        return res.status(400).json({
+          success: false,
+          message: "Name cannot be empty."
+        });
+      }
+
+      user.name = name.trim();
+    }
+
+    if (profileImage !== undefined) {
+      if (
+        typeof profileImage !== "string" ||
+        profileImage.length > 2000
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid profile image."
+        });
+      }
+
+      user.profileImage = profileImage.trim();
+    }
+
+    await user.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "Profile updated successfully.",
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        profileImage: user.profileImage,
+        applicationStatus: user.applicationStatus
+      }
+    });
+
+  } catch (error) {
+    console.error("Profile update error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to update profile."
+    });
+  }
+};
