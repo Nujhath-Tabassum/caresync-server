@@ -11,7 +11,9 @@ const {
     getAllPatients,
     getAllAppointments,
     getAllTransactions,
-    getAdminAnalytics
+    getAdminAnalytics,
+    getAllContactMessages,
+updateContactMessageStatus
 } = require("../controllers/adminController");
 
 const {
@@ -44,5 +46,9 @@ router.get("/transactions", getAllTransactions);
 
 // Analytics
 router.get("/analytics", getAdminAnalytics);
+
+// Contact Messages
+router.get("/messages", getAllContactMessages);
+router.patch("/messages/:id/status", updateContactMessageStatus);
 
 module.exports = router;

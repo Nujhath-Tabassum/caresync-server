@@ -1,6 +1,7 @@
 const User = require("../models/User");
 const Doctor = require("../models/Doctor");
 const Appointment = require("../models/Appointment");
+const Contact = require("../models/Contact");
 
 // Get pending Operator applications
 exports.getPendingOperators = async (req, res) => {
@@ -572,6 +573,121 @@ exports.getAdminAnalytics = async (req, res) => {
         return res.status(500).json({
             success: false,
             message: "Failed to load admin analytics."
+        });
+    }
+};
+
+// Get all Contact Messages
+exports.getAllContactMessages = async (req, res) => {
+    try {
+        const {
+            status = "all",
+            search = "",
+            page = 1,
+            limit = 10
+        } = req.query;
+
+        const pageNumber = Math.max(1, Number(page) || 1);
+        const pageSize = Math.min(50, Math.max(1, Number(limit) || 10));
+
+        const query = {};
+
+        if (status !== "all") {
+            if (!["New", "Reviewed", "Resolved"].includes(status)) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Invalid message status."
+                });
+            }
+
+            query.status = status;
+        }
+
+        if (search) {
+            const safeSearch = String(search).replace(
+                /[.*+?^${}()|[\]\\]/g,
+                "\\$&"
+            );
+
+            const regex = new RegExp(safeSearch, "i");
+
+            query.$or = [
+                { name: regex },
+                { email: regex },
+                { subject: regex },
+                { message: regex }
+            ];
+        }
+
+        const [messages, total] = await Promise.all([
+            Contact.find(query)
+                .sort({ createdAt: -1 })
+                .skip((pageNumber - 1) * pageSize)
+                .limit(pageSize)
+                .lean(),
+
+            Contact.countDocuments(query)
+        ]);
+
+        return res.status(200).json({
+            success: true,
+            messages,
+            pagination: {
+                total,
+                page: pageNumber,
+                limit: pageSize,
+                totalPages: Math.ceil(total / pageSize)
+            }
+        });
+
+    } catch (error) {
+        console.error("Get contact messages error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to retrieve contact messages."
+        });
+    }
+};
+
+
+// Update Contact Message Status
+exports.updateContactMessageStatus = async (req, res) => {
+    try {
+        const { status } = req.body;
+
+        if (!["New", "Reviewed", "Resolved"].includes(status)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid message status."
+            });
+        }
+
+        const message = await Contact.findByIdAndUpdate(
+            req.params.id,
+            { status },
+            { new: true, runValidators: true }
+        );
+
+        if (!message) {
+            return res.status(404).json({
+                success: false,
+                message: "Contact message not found."
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Contact message status updated successfully.",
+            contact: message
+        });
+
+    } catch (error) {
+        console.error("Update contact message error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to update contact message."
         });
     }
 };

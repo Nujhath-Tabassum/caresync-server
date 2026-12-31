@@ -14,6 +14,8 @@ const slotRoutes = require("./routes/slotRoutes");
 const prescriptionRoutes = require("./routes/prescriptionRoutes");
 const adminRoutes = require("./routes/adminRoutes");
 const analyticsRoutes = require("./routes/analyticsRoutes");
+const aiRoutes = require("./routes/aiRoutes");
+const contactRoutes = require("./routes/contactRoutes");
 
 const app = express();
 
@@ -35,6 +37,8 @@ app.use("/api/appointments", appointmentRoutes);
 app.use("/api/slots", slotRoutes);
 app.use("/api/prescriptions", prescriptionRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/ai", aiRoutes);
+app.use("/api/contact", contactRoutes);
 
 // Route loading messages
 console.log("Authentication routes loaded!");
