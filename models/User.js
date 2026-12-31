@@ -1,3 +1,4 @@
+
 const mongoose = require("mongoose");
 
 const userSchema = new mongoose.Schema(
@@ -29,6 +30,12 @@ const userSchema = new mongoose.Schema(
       type: String,
       default: ""
     },
+    savedDoctors: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Doctor"
+      }
+    ],
     role: {
       type: String,
       enum: ["User", "Operator", "Admin"],

@@ -1,3 +1,4 @@
+const mongoose = require("mongoose");
 const Doctor = require("../models/Doctor");
 const User = require("../models/User");
 
@@ -189,8 +190,126 @@ const createDoctorProfile = async (req, res) => {
     }
 };
 
+// Save or remove a doctor from wishlist
+const toggleSavedDoctor = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid doctor ID."
+            });
+        }
+
+        const doctor = await Doctor.findOne({
+            _id: id,
+            isVerified: true
+        });
+
+        if (!doctor) {
+            return res.status(404).json({
+                success: false,
+                message: "Doctor not found."
+            });
+        }
+
+        const user = await User.findById(req.user._id);
+
+        const alreadySaved = user.savedDoctors.some(
+            doctorId => doctorId.toString() === id
+        );
+
+        if (alreadySaved) {
+            user.savedDoctors = user.savedDoctors.filter(
+                doctorId => doctorId.toString() !== id
+            );
+
+            await user.save();
+
+            return res.status(200).json({
+                success: true,
+                saved: false,
+                message: "Doctor removed from saved specialists."
+            });
+        }
+
+        user.savedDoctors.push(id);
+        await user.save();
+
+        return res.status(200).json({
+            success: true,
+            saved: true,
+            message: "Doctor added to saved specialists."
+        });
+
+    } catch (error) {
+        console.error("Toggle saved doctor error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to update saved specialists."
+        });
+    }
+};
+
+// Get patient's saved doctors
+const getSavedDoctors = async (req, res) => {
+    try {
+        const user = await User.findById(req.user._id)
+            .populate({
+                path: "savedDoctors",
+                match: {
+                    isVerified: true
+                },
+                populate: {
+                    path: "user",
+                    select: "email"
+                }
+            });
+
+        return res.status(200).json({
+            success: true,
+            doctors: user.savedDoctors || []
+        });
+
+    } catch (error) {
+        console.error("Get saved doctors error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to retrieve saved specialists."
+        });
+    }
+};
+
+// Check whether a doctor is saved
+const checkSavedDoctor = async (req, res) => {
+    try {
+        const user = await User.findById(req.user._id);
+
+        const saved = user.savedDoctors.some(
+            doctorId => doctorId.toString() === req.params.id
+        );
+
+        return res.status(200).json({
+            success: true,
+            saved
+        });
+
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: "Failed to check saved specialist."
+        });
+    }
+};
+
 module.exports = {
     getDoctors,
     getDoctorById,
-    createDoctorProfile
+    createDoctorProfile,
+    toggleSavedDoctor,
+    getSavedDoctors,
+    checkSavedDoctor
 };
