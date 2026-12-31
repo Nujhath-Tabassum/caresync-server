@@ -1,9 +1,9 @@
-
 const express = require("express");
 
 const {
     getDoctors,
     getDoctorById,
+    getMyDoctorProfile,
     createDoctorProfile,
     toggleSavedDoctor,
     getSavedDoctors,
@@ -39,7 +39,14 @@ router.post(
     toggleSavedDoctor
 );
 
-// Operator route
+// Operator professional profile routes
+router.get(
+    "/my-profile",
+    protect,
+    authorize("Operator"),
+    getMyDoctorProfile
+);
+
 router.post(
     "/profile",
     protect,
@@ -47,7 +54,7 @@ router.post(
     createDoctorProfile
 );
 
-// Public doctor profile route (keep after specific routes)
+// Public doctor profile route (keep last)
 router.get("/:id", getDoctorById);
 
 module.exports = router;

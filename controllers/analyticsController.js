@@ -8,12 +8,17 @@ exports.getOperatorAnalytics = async (req, res) => {
       user: req.user._id,
     });
 
-    if (!doctor) {
-      return res.status(404).json({
-        success: false,
-        message: "Doctor profile not found.",
-      });
-    }
+   if (!doctor) {
+  return res.status(200).json({
+    success: true,
+    hasProfessionalProfile: false,
+    analytics: {
+      totalRevenue: 0,
+      monthlyAppointments: [],
+      doctorRatings: [],
+    },
+  });
+}
 
     // Total revenue from paid appointments
     const revenueResult = await Appointment.aggregate([

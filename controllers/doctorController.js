@@ -90,9 +90,37 @@ const getDoctorById = async (req, res) => {
             doctor
         });
     } catch (error) {
+        console.error("Get doctor by ID error:", error);
+
         return res.status(500).json({
             success: false,
             message: "Failed to retrieve doctor."
+        });
+    }
+};
+
+// Get logged-in Operator's professional profile
+const getMyDoctorProfile = async (req, res) => {
+    try {
+        const doctor = await Doctor.findOne({
+            user: req.user._id
+        });
+
+        const user = await User.findById(req.user._id)
+            .select("applicationStatus");
+
+        return res.status(200).json({
+            success: true,
+            doctorProfile: doctor || null,
+            hasProfile: Boolean(doctor),
+            applicationStatus: user?.applicationStatus || "Pending"
+        });
+    } catch (error) {
+        console.error("Get my doctor profile error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to retrieve professional profile."
         });
     }
 };
@@ -115,7 +143,9 @@ const createDoctorProfile = async (req, res) => {
             !specialty?.trim() ||
             !Array.isArray(qualifications) ||
             qualifications.length === 0 ||
-            qualifications.some(q => typeof q !== "string" || !q.trim()) ||
+            qualifications.some(
+                q => typeof q !== "string" || !q.trim()
+            ) ||
             experience === undefined ||
             consultationFee === undefined ||
             !location?.trim()
@@ -141,14 +171,42 @@ const createDoctorProfile = async (req, res) => {
             });
         }
 
+        const currentUser = await User.findById(req.user._id);
+
+        if (!currentUser) {
+            return res.status(404).json({
+                success: false,
+                message: "Operator account not found."
+            });
+        }
+
         const existingDoctor = await Doctor.findOne({
             user: req.user._id
         });
 
+        // Prevent resubmission while awaiting approval
+        if (
+            existingDoctor &&
+            currentUser.applicationStatus === "Pending"
+        ) {
+            return res.status(409).json({
+                success: false,
+                message: "Your professional profile is already awaiting Admin approval."
+            });
+        }
+
+        // Prevent changes after approval
+        if (currentUser.applicationStatus === "Approved") {
+            return res.status(403).json({
+                success: false,
+                message: "Your professional profile has already been approved."
+            });
+        }
+
         const doctorData = {
             user: req.user._id,
-            name: req.user.name,
-            profileImage: req.user.profileImage || "",
+            name: currentUser.name,
+            profileImage: currentUser.profileImage || "",
             specialty: specialty.trim(),
             qualifications: qualifications.map(q => q.trim()),
             experience: numericExperience,
@@ -170,9 +228,8 @@ const createDoctorProfile = async (req, res) => {
             )
             : await Doctor.create(doctorData);
 
-        await User.findByIdAndUpdate(req.user._id, {
-            applicationStatus: "Pending"
-        });
+        currentUser.applicationStatus = "Pending";
+        await currentUser.save();
 
         return res.status(200).json({
             success: true,
@@ -215,6 +272,13 @@ const toggleSavedDoctor = async (req, res) => {
         }
 
         const user = await User.findById(req.user._id);
+
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: "User not found."
+            });
+        }
 
         const alreadySaved = user.savedDoctors.some(
             doctorId => doctorId.toString() === id
@@ -268,6 +332,13 @@ const getSavedDoctors = async (req, res) => {
                 }
             });
 
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: "User not found."
+            });
+        }
+
         return res.status(200).json({
             success: true,
             doctors: user.savedDoctors || []
@@ -288,6 +359,13 @@ const checkSavedDoctor = async (req, res) => {
     try {
         const user = await User.findById(req.user._id);
 
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: "User not found."
+            });
+        }
+
         const saved = user.savedDoctors.some(
             doctorId => doctorId.toString() === req.params.id
         );
@@ -298,6 +376,8 @@ const checkSavedDoctor = async (req, res) => {
         });
 
     } catch (error) {
+        console.error("Check saved doctor error:", error);
+
         return res.status(500).json({
             success: false,
             message: "Failed to check saved specialist."
@@ -308,6 +388,7 @@ const checkSavedDoctor = async (req, res) => {
 module.exports = {
     getDoctors,
     getDoctorById,
+    getMyDoctorProfile,
     createDoctorProfile,
     toggleSavedDoctor,
     getSavedDoctors,
