@@ -356,16 +356,25 @@ exports.updateAttendance = async (req, res) => {
 };
 
 // Get operator dashboard statistics
+// Get operator dashboard statistics
 exports.getOperatorDashboardStats = async (req, res) => {
   try {
     const doctor = await Doctor.findOne({
       user: req.user._id,
     });
 
+    // Operator has not submitted a professional profile yet
     if (!doctor) {
-      return res.status(404).json({
-        success: false,
-        message: "Doctor profile not found.",
+      return res.status(200).json({
+        success: true,
+        hasProfessionalProfile: false,
+        stats: {
+          totalAppointments: 0,
+          todaysAppointments: 0,
+          pendingQueue: 0,
+          completedAppointments: 0,
+          totalEarnings: 0,
+        },
       });
     }
 
@@ -386,11 +395,9 @@ exports.getOperatorDashboardStats = async (req, res) => {
       {
         $group: {
           _id: null,
-
           totalAppointments: {
             $sum: 1,
           },
-
           todaysAppointments: {
             $sum: {
               $cond: [
@@ -405,7 +412,6 @@ exports.getOperatorDashboardStats = async (req, res) => {
               ],
             },
           },
-
           pendingQueue: {
             $sum: {
               $cond: [
@@ -420,13 +426,11 @@ exports.getOperatorDashboardStats = async (req, res) => {
               ],
             },
           },
-
           completedAppointments: {
             $sum: {
               $cond: [{ $eq: ["$status", "Completed"] }, 1, 0],
             },
           },
-
           totalEarnings: {
             $sum: {
               $cond: [
@@ -460,6 +464,7 @@ exports.getOperatorDashboardStats = async (req, res) => {
 
     return res.status(200).json({
       success: true,
+      hasProfessionalProfile: true,
       stats,
     });
   } catch (error) {
