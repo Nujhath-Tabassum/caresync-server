@@ -16,20 +16,30 @@ const adminRoutes = require("./routes/adminRoutes");
 const analyticsRoutes = require("./routes/analyticsRoutes");
 const aiRoutes = require("./routes/aiRoutes");
 const contactRoutes = require("./routes/contactRoutes");
+const paymentRoutes = require("./routes/paymentRoutes");
 
 const app = express();
 
-// Middleware
+// CORS configuration
 app.use(
   cors({
-    origin: process.env.CLIENT_URL,
+    origin: process.env.CLIENT_URL || "http://localhost:3000",
     credentials: true,
   })
 );
 
-app.use(express.json());
+// Parse cookies before protected routes
 app.use(cookieParser());
-app.use("/api/analytics", analyticsRoutes);
+
+// Stripe webhook must receive the raw request body
+app.use(
+  "/api/payments/webhook",
+  express.raw({ type: "application/json" })
+);
+
+// Parse JSON for other API requests
+app.use(express.json());
+
 // API Routes
 app.use("/api/auth", authRoutes);
 app.use("/api/doctors", doctorRoutes);
@@ -37,8 +47,10 @@ app.use("/api/appointments", appointmentRoutes);
 app.use("/api/slots", slotRoutes);
 app.use("/api/prescriptions", prescriptionRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/analytics", analyticsRoutes);
 app.use("/api/ai", aiRoutes);
 app.use("/api/contact", contactRoutes);
+app.use("/api/payments", paymentRoutes);
 
 // Route loading messages
 console.log("Authentication routes loaded!");
@@ -47,6 +59,10 @@ console.log("Appointment routes loaded!");
 console.log("Slot routes loaded!");
 console.log("Prescription routes loaded!");
 console.log("Admin routes loaded!");
+console.log("Analytics routes loaded!");
+console.log("AI routes loaded!");
+console.log("Contact routes loaded!");
+console.log("Payment routes loaded!");
 
 // Home route
 app.get("/", (req, res) => {
