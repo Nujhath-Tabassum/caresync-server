@@ -1,3 +1,4 @@
+
 const User = require("../models/User");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
@@ -186,16 +187,8 @@ exports.login = async (req, res) => {
       });
     }
 
-    if (
-      user.role === "Operator" &&
-      user.applicationStatus !== "Approved"
-    ) {
-      return res.status(403).json({
-        success: false,
-        message:
-          "Your doctor/clinic application is awaiting admin approval."
-      });
-    }
+    // Pending Operators can log in and complete their profiles.
+    // Approval restrictions are enforced on protected Operator features.
 
     const token = generateToken(user._id);
 
@@ -209,7 +202,8 @@ exports.login = async (req, res) => {
         name: user.name,
         email: user.email,
         role: user.role,
-        profileImage: user.profileImage
+        profileImage: user.profileImage,
+        applicationStatus: user.applicationStatus
       }
     });
   } catch (error) {
@@ -315,17 +309,8 @@ exports.googleLogin = async (req, res) => {
       });
     }
 
-    // Operators must be approved before accessing their account
-    if (
-      user.role === "Operator" &&
-      user.applicationStatus !== "Approved"
-    ) {
-      return res.status(403).json({
-        success: false,
-        message:
-          "Your doctor/clinic application is awaiting admin approval."
-      });
-    }
+    // Pending Operators can log in using Google too.
+    // Their protected features remain restricted until approval.
 
     // Create login session
     const token = generateToken(user._id);
@@ -340,7 +325,8 @@ exports.googleLogin = async (req, res) => {
         name: user.name,
         email: user.email,
         role: user.role,
-        profileImage: user.profileImage
+        profileImage: user.profileImage,
+        applicationStatus: user.applicationStatus
       }
     });
 
@@ -378,6 +364,7 @@ exports.getMe = async (req, res) => {
     }
   });
 };
+
 // UPDATE USER PROFILE
 exports.updateProfile = async (req, res) => {
   try {
